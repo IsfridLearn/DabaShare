@@ -95,14 +95,14 @@ Dependencies planned: `next`, `react`, `typescript`, `tailwindcss`, `@supabase/s
 
 ## 6. Subagent plan
 
-You set a limit of two custom agents. Both are defined in `.claude/agents/`.
+Two subagents only, both read-only at medium effort, defined in `~/.claude/agents/` (updated 2026-11-29; the earlier `fullstack-engineer` and `qa-security-reviewer` were removed).
 
 | Agent | Model | Owns | Never |
 |---|---|---|---|
-| `fullstack-engineer` | Sonnet | Feature code in the files the main agent assigns for that task | Schema/RLS design decisions, files outside its assignment |
-| `qa-security-reviewer` | Haiku (the main agent passes `model: sonnet` for deep RLS or auth reviews) | Read-only review reports | Editing files, redesigning the architecture |
+| `scout` | Haiku | Exploration and searches | Editing files |
+| `reviewer` | Sonnet | Independent review reports (UI/UX, code, security) | Editing files, redesigning the architecture |
 
-The main agent (Opus) owns the schema, RLS policies, auth plumbing, integration and every final decision. Small changes stay in the main agent. Delegation is used only for large, independent features with clear file ownership.
+The main agent (Opus) is the head of every operation: it writes all code and owns the schema, RLS policies, auth plumbing, integration and every final decision.
 
 ## 7. Decisions (resolved 2026-11-22: all as proposed; see ARCHITECTURE.md A1, A9–A11)
 

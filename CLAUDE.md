@@ -51,7 +51,6 @@ The linked project is **DabaShare** (`zxjerdapfbufuimqhcgp`, Singapore). It's th
 
 ## Subagents and cost
 
-- At most two custom agents: `fullstack-engineer` (Sonnet) and `qa-security-reviewer` (Haiku; pass `model: sonnet` for deep RLS or auth reviews). Definitions are in `.claude/agents/`.
-- The main agent owns the schema, RLS, auth plumbing, integration and final decisions, and does small tasks itself.
-- Delegate only large, independent work, and give each agent an explicit list of files it owns. Two agents never edit the same file.
+- Only two subagents, both read-only and at medium effort (defined in `~/.claude/agents/`): `scout` (Haiku) for exploration and searches, `reviewer` (Sonnet) for independent reviews (UI/UX, code, security). No other agent types.
+- The main agent (Opus) is the head of every operation: it writes all code and owns the schema, RLS, auth plumbing, integration and final decisions.
 - Ask for short reports with file:line references. Don't rescan the repo; reuse earlier findings.
