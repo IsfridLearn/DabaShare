@@ -1,6 +1,6 @@
 # Course space and reviews
 
-Status: built and tested on branch `course-space` (phases 1–5). The database part is live (additive); the screens are not deployed yet.
+Status: live since 2026-11-29 (merged into `main` as `0e231e1`). The course page was polished afterwards on branch `ui-polish` (see DEVELOPMENT_PROGRESS.md).
 
 ## The problem
 

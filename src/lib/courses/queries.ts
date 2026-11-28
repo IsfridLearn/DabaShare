@@ -96,6 +96,18 @@ export async function getMyEnrollment(courseId: string, userId: string): Promise
   return data;
 }
 
+// Waiting requests for the owner's tab badge (RLS: only the owner sees them).
+export async function getPendingRequestCount(courseId: string): Promise<number> {
+  const supabase = await createClient();
+  const { count, error } = await supabase
+    .from("course_enrollments")
+    .select("id", { count: "exact", head: true })
+    .eq("course_id", courseId)
+    .eq("status", "requested");
+  if (error) throw new Error(`Could not count requests: ${error.message}`);
+  return count ?? 0;
+}
+
 // Only the owner can read these (RLS); newest requests first.
 export async function getCourseEnrollments(courseId: string): Promise<OwnerEnrollment[]> {
   const supabase = await createClient();

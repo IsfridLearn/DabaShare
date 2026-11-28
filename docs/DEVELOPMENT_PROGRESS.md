@@ -1,6 +1,6 @@
 # DabaShare Development Progress
 
-Last updated: 2026-11-28
+Last updated: 2026-11-29
 
 **Current Phase:** Phase 10 — Deployment. **Live at https://dabashare.vercel.app.** Remaining: Gmail SMTP so every student receives emails (DEPLOYMENT.md §2).
 
@@ -25,12 +25,23 @@ Your real account (created 2026-11-23) proves the end-to-end email flow: signup 
 
 ## Log
 
+### 2026-11-29 — Course page polish, on branch `ui-polish`
+
+- An Impeccable critique of the live site (design review by `reviewer`, Sonnet; automated scan by `scout`, Haiku) scored usability 28/40. The code scan found 0 problems. The owner approved before/after mockups of four fixes before any code changed.
+- **Enrolled students:** the side panel leads with the next lesson and a Join button, then "You're enrolled" and Leave. The price shows once. In a phone browser it's one slim block, so the lessons start on the first screen, and Leave moves to the end of the Overview.
+- **Tutors:** Students is the second tab, with a blue count of waiting requests on every tab (`getPendingRequestCount`). The tab row fades at the edge in phone browsers. Students show a "Finished" status, and Remove sits in a "⋯" menu behind a confirmation. Price and Edit take one line in phone browsers.
+- **Reviews:** the summary first, then your own review (marked, with Edit and Delete), then everyone else's. The form opens only to write or edit, and Delete asks first.
+- **Selected states** are DabaShare blue everywhere (category chips, rating, interests, segmented views). Menus now fold any open confirmation when they close. The landing intro no longer leaves one word alone on its last line.
+- No database, RLS or Server Action changes. `completion-toggle.tsx` was replaced by the row in `owner-tools.tsx`.
+- Tested: `npm run check` (114 unit tests), `npm run build`, E2E **167/0**, Impeccable detector on the changed files (0 findings), click-through checks in headless Chrome (edit, save with toast, delete confirm and cancel; the tutor menu, remove confirm, outside click), and screenshots at 390 and 1440 wide in light and dark. Demo data was always deleted afterwards (0 test users left, 3 users total). RLS: UNTESTED this round, since nothing in the database changed.
+- Not deployed. Waiting for the owner's go-ahead.
+
 ### 2026-11-28 — Course space and reviews, on branch `course-space`
 
 - After enrolling, learning now happens on DabaShare: lessons with places or meeting links, tutor updates with materials, completion, and reviews from students who finished. Ratings show in the catalogue and on profiles. Plan and result are in COURSE_SPACE.md.
 - Migrations `20261202090000_course_space.sql` and `20261202100000_course_space_hardening.sql` were applied to the shared database. Both are additive; the live app is unaffected until the screens ship.
 - Tested: check (114 unit tests), build, RLS **170/0**, E2E **167/0**, and an accessibility and overflow sweep (44 screenshots, 0 issues). Independent security review: 0 critical, 0 high; the 4 medium findings are fixed.
-- Not deployed. Waiting for the owner's go-ahead.
+- **Deployed 2026-11-29:** merged into `main` (`0e231e1`) and published by Vercel. Live signed-in check: schedule, Join link, ratings, review form and next lesson all render (demo users deleted afterwards).
 
 ### 2026-12-02 — Design v3 "The Commons", on branch `design-v3`
 

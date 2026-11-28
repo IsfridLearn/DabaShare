@@ -18,7 +18,7 @@ export function InterestsForm({ categories, selected }: { categories: Category[]
           {categories.map((c) => (
             <label
               key={c.id}
-              className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-surface px-3 py-1.5 text-small leading-snug text-fg-muted transition-colors duration-150 hover:bg-subtle hover:text-fg has-checked:border-fg has-checked:bg-fg has-checked:text-canvas has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand"
+              className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-surface px-3 py-1.5 text-small leading-snug text-fg-muted transition-colors duration-150 hover:bg-subtle hover:text-fg has-checked:border-brand has-checked:bg-brand has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand"
             >
               <input
                 type="checkbox"

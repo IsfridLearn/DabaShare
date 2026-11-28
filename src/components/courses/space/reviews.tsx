@@ -2,10 +2,9 @@ import { Flag, MessageSquareQuote } from "lucide-react";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
-import { deleteReview } from "@/lib/courses/space-actions";
 import type { RatingSummary, Review } from "@/lib/courses/space-queries";
 import { formatWhen } from "@/lib/feed/validation";
-import { ReviewForm } from "./review-form";
+import { MyReview } from "./my-review";
 import { Stars } from "./stars";
 
 // Reviews come only from students who finished the course (enforced in the
@@ -29,9 +28,9 @@ export function Reviews({
   const others = reviews.filter((r) => r.author_id !== meId);
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       {summary && (
-        <div className="flex items-end gap-4 border-b border-line pb-5">
+        <div className="flex items-end gap-4">
           <p className="font-display text-[3rem] leading-none text-fg">{summary.avg.toFixed(1)}</p>
           <div className="pb-1">
             <Stars rating={summary.avg} size={16} />
@@ -42,24 +41,11 @@ export function Reviews({
         </div>
       )}
 
-      {canReview && (
-        <section aria-labelledby="my-review-title" className="flex flex-col gap-3">
-          <h2 id="my-review-title" className="text-label text-fg-muted">
-            {mine ? "Your review" : "You finished this course"}
-          </h2>
-          <ReviewForm courseId={courseId} existing={mine ? { rating: mine.rating, body: mine.body } : null} />
-          {mine && (
-            <form action={deleteReview.bind(null, mine.id)}>
-              <button type="submit" className="text-small text-fg-subtle hover:text-danger-ink hover:underline">
-                Delete my review
-              </button>
-            </form>
-          )}
-        </section>
-      )}
+      <div>
+      {(canReview || mine) && <MyReview courseId={courseId} review={mine} canEdit={canReview} />}
 
       {others.length ? (
-        <ul className="divide-y divide-line border-y border-line" aria-label="Reviews">
+        <ul className="divide-y divide-line border-y border-line" aria-label="Reviews from other students">
           {others.map((r) => (
             <li key={r.id} className="flex gap-3 py-5">
               <Avatar name={r.author?.display_name ?? "Student"} path={r.author?.avatar_path ?? null} size={32} />
@@ -97,11 +83,15 @@ export function Reviews({
             description={
               isOwner
                 ? "Students can review the course once you mark them as finished in the Students tab."
-                : "Reviews come from students who finished the course."
+                : canReview
+                  ? "Yours would be the first."
+                  : "Reviews come from students who finished the course."
             }
           />
         )
       )}
+      {mine && !others.length && <div className="border-t border-line" />}
+      </div>
     </div>
   );
 }

@@ -20,16 +20,16 @@ export function Menu({
   const pathname = usePathname();
 
   useEffect(() => {
-    ref.current?.removeAttribute("open");
+    if (ref.current) close(ref.current);
   }, [pathname]);
 
   useEffect(() => {
     const onPointer = (e: MouseEvent) => {
-      if (ref.current?.open && !ref.current.contains(e.target as Node)) ref.current.open = false;
+      if (ref.current?.open && !ref.current.contains(e.target as Node)) close(ref.current);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && ref.current?.open) {
-        ref.current.open = false;
+        close(ref.current);
         ref.current.querySelector("summary")?.focus();
       }
     };
@@ -42,11 +42,18 @@ export function Menu({
   }, []);
 
   return (
-    <details ref={ref} className="relative">
+    <details ref={ref} className="relative" onToggle={(e) => !e.currentTarget.open && close(e.currentTarget)}>
       <summary className={`${summaryClassName} cursor-pointer list-none focus-visible:outline-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden`}>
         {summary}
       </summary>
       <div className={panelClassName}>{children}</div>
     </details>
   );
+}
+
+// Closing the menu also folds any confirmation step inside it (e.g. "Remove…"),
+// so it opens fresh next time.
+function close(menu: HTMLDetailsElement) {
+  menu.open = false;
+  for (const inner of menu.querySelectorAll("details[open]")) (inner as HTMLDetailsElement).open = false;
 }

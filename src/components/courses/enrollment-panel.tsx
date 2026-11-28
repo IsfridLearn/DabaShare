@@ -25,23 +25,8 @@ export function EnrollmentPanel({
   const free = pricePhp === 0;
   const status = enrollment?.status;
 
-  if (status === "accepted") {
-    return (
-      <div className="flex flex-col gap-3">
-        <Alert tone="success">
-          You&apos;re enrolled.{" "}
-          {free
-            ? "Lessons and updates from your tutor show up in the Schedule and Updates tabs."
-            : `Arrange the ${formatPrice(pricePhp)} payment directly with ${tutorName}. Lessons and updates show up in the Schedule and Updates tabs.`}
-        </Alert>
-        <form action={cancelEnrollment.bind(null, enrollment!.id)}>
-          <Button type="submit" variant="ghost" size="sm">
-            Leave this course
-          </Button>
-        </form>
-      </div>
-    );
-  }
+  // Enrolled students get the member panel instead (space/member-panel.tsx).
+  if (status === "accepted") return null;
 
   if (status === "requested") {
     return (

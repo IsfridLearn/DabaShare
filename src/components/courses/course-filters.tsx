@@ -136,7 +136,7 @@ function CategoryIndex({ filters, categories }: { filters: CourseFilters; catego
             aria-current={active ? "page" : undefined}
             className={
               active
-                ? "shrink-0 rounded-control bg-fg px-2.5 py-1 text-small font-medium whitespace-nowrap text-canvas"
+                ? "shrink-0 rounded-control bg-brand px-2.5 py-1 text-small font-medium whitespace-nowrap text-white"
                 : "shrink-0 rounded-control px-2.5 py-1 text-small whitespace-nowrap text-fg-muted transition-colors duration-150 hover:bg-subtle hover:text-fg"
             }
           >

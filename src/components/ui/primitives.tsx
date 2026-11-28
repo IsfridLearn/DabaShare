@@ -55,15 +55,20 @@ export function PageHeader({
 }
 
 // ── Tabs: underline tabs as links (filters live in the URL) ─────────────────
+// On phones a row that doesn't fit scrolls; the fade at the right edge shows
+// there is more. A highlighted count (waiting requests) is a blue pill.
 export function Tabs({
   label,
   items,
 }: {
   label: string;
-  items: { href: string; label: ReactNode; active: boolean; count?: number }[];
+  items: { href: string; label: ReactNode; active: boolean; count?: number; highlight?: boolean }[];
 }) {
   return (
-    <nav aria-label={label} className="-mb-px flex gap-5 overflow-x-auto border-b border-line">
+    <nav
+      aria-label={label}
+      className="-mb-px flex gap-4 overflow-x-auto border-b border-line [scrollbar-width:none] max-sm:pr-8 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:gap-5"
+    >
       {items.map((item) => (
         <Link
           key={item.href}
@@ -75,7 +80,15 @@ export function Tabs({
           )}
         >
           {item.label}
-          {item.count !== undefined && <span className="text-caption text-fg-subtle">{item.count}</span>}
+          {item.count !== undefined &&
+            (item.highlight ? (
+              <span className="min-w-[1.125rem] rounded-full bg-brand px-1.5 text-center text-caption leading-[1.125rem] font-semibold text-white tabular-nums">
+                {item.count}
+                <span className="sr-only"> waiting</span>
+              </span>
+            ) : (
+              <span className="text-caption text-fg-subtle tabular-nums">{item.count}</span>
+            ))}
         </Link>
       ))}
     </nav>
@@ -256,7 +269,7 @@ export function Segmented({
           aria-current={item.active ? "page" : undefined}
           className={cn(
             "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[3px] px-3 text-small font-medium whitespace-nowrap transition-colors duration-150",
-            item.active ? "bg-fg text-canvas" : "text-fg-muted hover:bg-subtle hover:text-fg",
+            item.active ? "bg-brand text-white" : "text-fg-muted hover:bg-subtle hover:text-fg",
           )}
         >
           {item.label}

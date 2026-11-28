@@ -39,7 +39,7 @@ export default async function LandingPage() {
             next to you.
           </h1>
           <div className="mt-8 flex flex-col gap-7">
-            <p className="max-w-md text-[1.0625rem] leading-relaxed text-fg-muted">
+            <p className="max-w-md text-[1.0625rem] leading-relaxed text-pretty text-fg-muted">
               Teach what you know, find someone who can teach you, and study together. Free for students.
             </p>
             <div className="flex shrink-0 flex-wrap gap-3">

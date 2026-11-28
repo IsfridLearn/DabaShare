@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { EnrollmentPanel } from "@/components/courses/enrollment-panel";
 import { EnrollmentRequests } from "@/components/courses/owner-tools";
+import { LeaveCourse, MemberPanel } from "@/components/courses/space/member-panel";
 import { Reviews } from "@/components/courses/space/reviews";
 import { Schedule } from "@/components/courses/space/schedule";
 import { RatingInline } from "@/components/courses/space/stars";
@@ -15,8 +16,8 @@ import { buttonClasses } from "@/components/ui/button";
 import { BackLink, Badge, Properties, Tabs } from "@/components/ui/primitives";
 import { NoticeToast } from "@/components/ui/toast";
 import { requireOnboardedProfile } from "@/lib/auth/session";
-import { getCourseDetail, getCourseEnrollments, getMyEnrollment, getPublishedCoursesBy } from "@/lib/courses/queries";
-import { getLessons, getNextLessons, getRatingSummaries, getReviews, getUpdates } from "@/lib/courses/space-queries";
+import { getCourseDetail, getCourseEnrollments, getMyEnrollment, getPendingRequestCount, getPublishedCoursesBy } from "@/lib/courses/queries";
+import { getLessons, getNextLessons, getRatingSummaries, getReviews, getUpdates, type Lesson } from "@/lib/courses/space-queries";
 import { parseCourseTab, type CourseTab } from "@/lib/courses/space-validation";
 import { formatPrice, levelLabel, STATUSES } from "@/lib/courses/validation";
 import { clockRange, isoToManila, sessionDay } from "@/lib/sessions/validation";
@@ -44,12 +45,14 @@ export default async function CoursePage({ params, searchParams }: PageProps<"/c
   const isOwner = course.owner_id === me.id;
   const owner = course.owner;
   const enrollment = isOwner ? null : await getMyEnrollment(course.id, me.id);
-  const member = isOwner || enrollment?.status === "accepted";
+  const enrolled = enrollment?.status === "accepted" ? enrollment : null;
+  const member = isOwner || Boolean(enrolled);
   const tab = parseCourseTab(query.tab, { member, owner: isOwner });
 
-  const [ratings, nextLessons, tabData] = await Promise.all([
+  const [ratings, nextLessons, pendingCount, tabData] = await Promise.all([
     getRatingSummaries([course.id]),
     member ? getNextLessons([course.id]) : new Map(),
+    isOwner ? getPendingRequestCount(course.id) : 0,
     loadTab(tab, course.id, owner?.id, isOwner),
   ]);
   const rating = ratings.get(course.id) ?? null;
@@ -57,15 +60,17 @@ export default async function CoursePage({ params, searchParams }: PageProps<"/c
   const notice = typeof query.notice === "string" ? NOTICES[query.notice] : undefined;
   const statusLabel = STATUSES.find((s) => s.value === course.status)?.label;
   const free = course.price_php === 0;
+  const price = formatPrice(course.price_php);
+  const tutorName = owner?.display_name ?? "the tutor";
   const href = (t: CourseTab) => (t === "overview" ? `/courses/${course.id}` : `/courses/${course.id}?tab=${t}`);
-  const pendingCount = tabData.kind === "students" ? tabData.enrollments.filter((e) => e.status === "requested").length : undefined;
 
+  // Tutors manage students most, so Students sits next to Overview for them.
   const tabs = [
     { key: "overview" as const, label: "Overview", show: true },
+    { key: "students" as const, label: "Students", show: isOwner, count: pendingCount || undefined, highlight: true },
     { key: "schedule" as const, label: "Schedule", show: member },
     { key: "updates" as const, label: "Updates", show: member },
     { key: "reviews" as const, label: "Reviews", show: true, count: rating?.count },
-    { key: "students" as const, label: "Students", show: isOwner, count: pendingCount || undefined },
   ].filter((t) => t.show);
 
   return (
@@ -103,15 +108,28 @@ export default async function CoursePage({ params, searchParams }: PageProps<"/c
         </div>
       </header>
 
-      {/* Phones: the action panel comes before the tabs. */}
-      <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-14">
+      {/* Phones: the panel comes before the tabs. For members it's slim, so the
+          lessons still start on the first screen. */}
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-14">
         <div className="order-2 flex min-w-0 flex-col gap-6 lg:order-none">
           <Tabs
             label="Course sections"
-            items={tabs.map((t) => ({ href: href(t.key), label: t.label, active: tab === t.key, count: t.count }))}
+            items={tabs.map((t) => ({
+              href: href(t.key),
+              label: t.label,
+              active: tab === t.key,
+              count: t.count,
+              highlight: "highlight" in t ? t.highlight : undefined,
+            }))}
           />
           {tabData.kind === "overview" && (
-            <Overview course={course} owner={owner} isOwner={isOwner} alsoTaught={tabData.alsoTaught.filter((c) => c.id !== course.id).slice(0, 4)} />
+            <Overview
+              course={course}
+              owner={owner}
+              isOwner={isOwner}
+              enrollmentId={enrolled?.id ?? null}
+              alsoTaught={tabData.alsoTaught.filter((c) => c.id !== course.id).slice(0, 4)}
+            />
           )}
           {tabData.kind === "schedule" && (
             <Schedule courseId={course.id} lessons={tabData.lessons} isOwner={isOwner} minDate={isoToManila(new Date().toISOString()).date} free={free} />
@@ -129,61 +147,62 @@ export default async function CoursePage({ params, searchParams }: PageProps<"/c
           )}
           {tabData.kind === "students" && (
             <section aria-label="Students">
-              <p className="mb-5 text-small text-fg-muted">
-                Accept requests to give students a place. Mark students as finished when they complete the course; finished students can
-                leave a review.
-              </p>
               <EnrollmentRequests enrollments={tabData.enrollments} />
             </section>
           )}
         </div>
 
         <aside className="order-1 flex flex-col gap-6 lg:sticky lg:top-10 lg:order-none lg:self-start" aria-label="Course details">
-          <section className="flex flex-col gap-4 rounded-card border border-line bg-surface p-5">
-            <div>
-              <h2 className="sr-only">{isOwner ? "Your course" : "Enroll"}</h2>
-              <p className={free ? "font-display text-title text-brand-ink" : "font-display text-title text-fg"}>{formatPrice(course.price_php)}</p>
-              <p className="mt-1 text-small text-fg-muted">{free ? "Free to join" : "Paid directly to the tutor"}</p>
-            </div>
-            {isOwner ? (
-              <Link href={`/courses/${course.id}/edit`} className={buttonClasses({ variant: "secondary", fullWidth: true })}>
-                <Pencil className="size-4" aria-hidden="true" />
-                Edit course
-              </Link>
-            ) : (
-              <EnrollmentPanel
-                courseId={course.id}
-                pricePhp={course.price_php}
-                tutorName={owner?.display_name ?? "The tutor"}
-                enrollment={enrollment}
-              />
-            )}
-            {member && next && (
-              <Link href={href("schedule")} className="group flex items-start gap-2.5 border-t border-line pt-4">
-                <CalendarDays className="mt-0.5 size-4 shrink-0 text-brand-ink" aria-hidden="true" />
-                <span className="min-w-0 text-small">
-                  <span className="block text-label text-fg-subtle">Next lesson</span>
-                  <span className="mt-0.5 block truncate font-medium text-fg group-hover:underline">{next.title}</span>
-                  <span className="block text-fg-muted">
-                    {sessionDay(next.starts_at).weekday} {sessionDay(next.starts_at).month} {sessionDay(next.starts_at).day} ·{" "}
-                    {clockRange(next.starts_at, next.ends_at)}
-                  </span>
-                </span>
-              </Link>
-            )}
-          </section>
+          {enrolled ? (
+            <MemberPanel
+              enrollmentId={enrolled.id}
+              next={next}
+              scheduleHref={href("schedule")}
+              paymentNote={free ? null : `Arrange the ${price} payment directly with ${tutorName}.`}
+            />
+          ) : isOwner ? (
+            <>
+              {/* Phones: one line, so the tabs stay near the top. */}
+              <div className="flex items-center justify-between gap-3 border-y border-line py-3 lg:hidden">
+                <p className="min-w-0 text-small text-fg-muted">
+                  <span className={free ? "mr-1.5 font-display text-[1.375rem] text-brand-ink" : "mr-1.5 font-display text-[1.375rem] text-fg"}>{price}</span>
+                  {free ? "free to join" : "paid directly to you"}
+                </p>
+                <EditCourseLink courseId={course.id} size="sm" />
+              </div>
+              <section className="hidden flex-col gap-4 rounded-card border border-line bg-surface p-5 lg:flex">
+                <div>
+                  <h2 className="sr-only">Your course</h2>
+                  <p className={free ? "font-display text-title text-brand-ink" : "font-display text-title text-fg"}>{price}</p>
+                  <p className="mt-1 text-small text-fg-muted">{free ? "Free to join" : "Paid directly to you"}</p>
+                </div>
+                <EditCourseLink courseId={course.id} />
+                {next && <NextLessonLink lesson={next} href={href("schedule")} />}
+              </section>
+            </>
+          ) : (
+            <section className="flex flex-col gap-4 rounded-card border border-line bg-surface p-5">
+              <div>
+                <h2 className="sr-only">Enroll</h2>
+                <p className={free ? "font-display text-title text-brand-ink" : "font-display text-title text-fg"}>{price}</p>
+                <p className="mt-1 text-small text-fg-muted">{free ? "Free to join" : "Paid directly to the tutor"}</p>
+              </div>
+              <EnrollmentPanel courseId={course.id} pricePhp={course.price_php} tutorName={owner?.display_name ?? "The tutor"} enrollment={enrollment} />
+            </section>
+          )}
 
-          {/* Phones: the masthead and panel already say all of this. */}
+          {/* Phones: the masthead and panel already say all of this. The price
+              is listed only where the panel above doesn't show it. */}
           <div className="hidden lg:block">
-          <Properties
-            className="px-1"
-            items={[
-              { label: "Level", value: levelLabel(course.level) },
-              ...(course.category ? [{ label: "Category", value: course.category.name }] : []),
-              { label: "Price", value: formatPrice(course.price_php) },
-              ...(isOwner ? [{ label: "Status", value: statusLabel ?? course.status }] : []),
-            ]}
-          />
+            <Properties
+              className="px-1"
+              items={[
+                { label: "Level", value: levelLabel(course.level) },
+                ...(course.category ? [{ label: "Category", value: course.category.name }] : []),
+                ...(enrolled ? [{ label: "Price", value: price }] : []),
+                ...(isOwner ? [{ label: "Status", value: statusLabel ?? course.status }] : []),
+              ]}
+            />
           </div>
         </aside>
       </div>
@@ -213,19 +232,46 @@ async function loadTab(tab: CourseTab, courseId: string, ownerId: string | undef
   }
 }
 
+function EditCourseLink({ courseId, size }: { courseId: string; size?: "sm" }) {
+  return (
+    <Link href={`/courses/${courseId}/edit`} className={buttonClasses({ variant: "secondary", size, fullWidth: !size })}>
+      <Pencil className="size-4" aria-hidden="true" />
+      {size ? "Edit" : "Edit course"}
+    </Link>
+  );
+}
+
+function NextLessonLink({ lesson, href }: { lesson: Lesson; href: string }) {
+  const day = sessionDay(lesson.starts_at);
+  return (
+    <Link href={href} className="group flex items-start gap-2.5 border-t border-line pt-4">
+      <CalendarDays className="mt-0.5 size-4 shrink-0 text-brand-ink" aria-hidden="true" />
+      <span className="min-w-0 text-small">
+        <span className="block text-label text-fg-subtle">Next lesson</span>
+        <span className="mt-0.5 block truncate font-medium text-fg group-hover:underline">{lesson.title}</span>
+        <span className="block text-fg-muted">
+          {day.weekday} {day.month} {day.day} · {clockRange(lesson.starts_at, lesson.ends_at)}
+        </span>
+      </span>
+    </Link>
+  );
+}
+
 function Overview({
   course,
   owner,
   isOwner,
+  enrollmentId,
   alsoTaught,
 }: {
   course: NonNullable<Awaited<ReturnType<typeof getCourseDetail>>>;
   owner: NonNullable<Awaited<ReturnType<typeof getCourseDetail>>>["owner"];
   isOwner: boolean;
+  enrollmentId: string | null;
   alsoTaught: Awaited<ReturnType<typeof getPublishedCoursesBy>>;
 }) {
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-8 sm:gap-10">
       <section aria-labelledby="about-title">
         <h2 id="about-title" className="text-label text-fg-muted">
           About this course
@@ -283,6 +329,18 @@ function Overview({
             </div>
           )}
         </Section>
+      )}
+
+      {/* Phones: the slim panel has no room for this; desktop has it in the panel. */}
+      {enrollmentId && (
+        <div className="lg:hidden">
+          <Section title="Your enrollment">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-small text-fg-muted">You&apos;re enrolled in this course.</p>
+              <LeaveCourse enrollmentId={enrollmentId} variant="secondary" />
+            </div>
+          </Section>
+        </div>
       )}
     </div>
   );
